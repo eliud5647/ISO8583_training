@@ -7,17 +7,33 @@
 #include <unistd.h>
 #include <poll.h>
 #include <cerrno>
+#include <thread>
 
-void getval(const std::string& value, std::string& ip, int& port);
+bool getval(const std::string& value, std::string& ip, int& port);
 void handle_session(int client_ss, sockaddr_in addr_authorizer);
 bool send_all(int fd, const char* data, size_t len);
 
-void getval(const std::string& value, std::string& ip, int& port){
+bool getval(const std::string& value, std::string& ip, int& port){
     size_t pos=0; //semicolon posicion 
     pos=value.find(':');
-    ip=value.substr(0,pos);
-    port=std::stoi(value.substr(pos+1));
+    if(pos == std::string::npos){
+        perror("Endpoint invalid");
+        return false;
+    }
 
+    ip=value.substr(0,pos);
+
+    try {
+        port=std::stoi(value.substr(pos+1));
+        if (port<1 && port> 65535){
+            return false;
+        }
+    } catch (...){
+        perror("Port sintaxis error");
+        return false;
+    }
+    
+    return true;
 }
 
 void handle_session(int client_ss, sockaddr_in addr_authorizer){
@@ -26,12 +42,14 @@ void handle_session(int client_ss, sockaddr_in addr_authorizer){
     if (upstream == -1) {
         perror("Authorizator Socket Error");
         close(client_ss);
+        return;
     }
 
     //Socket connection
     if (connect(upstream, reinterpret_cast<sockaddr*>(&addr_authorizer), sizeof addr_authorizer) == -1) {
         close(client_ss);
         close(upstream);
+        return;
     }
     Logger::log("info","new conection to the authorizer");
     /*Sockets poll*/
@@ -93,7 +111,11 @@ bool send_all(int fd, const char* data, size_t len) {
 }
 
 int main(int argc, char* argv[]){
-    
+    if (argc != 3) {
+    perror("Invalid arguments");
+    return 1;
+}
+
     std::string listen_ip, authorizer_ip; //ips
     int listen_port, authorizer_port; //ports
     int client;
@@ -102,8 +124,11 @@ int main(int argc, char* argv[]){
     
 
     /*Ip and port extraction*/
-    getval(argv[1], listen_ip, listen_port);
-    getval(argv[2], authorizer_ip, authorizer_port);
+    if(!getval(argv[1], listen_ip, listen_port) || !getval(argv[2], authorizer_ip, authorizer_port)){
+        return 1;
+    }
+    
+    
 
     /*Sockets creation*/
 
@@ -119,6 +144,7 @@ int main(int argc, char* argv[]){
     addr_listener.sin_port = htons(listen_port);
     if(inet_pton(AF_INET,listen_ip.c_str(), &addr_listener.sin_addr) != 1){
         perror("Adress not valid");
+        close(client);
     } 
 
     /*Upstream Socket config*/
@@ -126,6 +152,7 @@ int main(int argc, char* argv[]){
     addr_authorizer.sin_port = htons(authorizer_port);
     if(inet_pton(AF_INET,authorizer_ip.c_str(), &addr_authorizer.sin_addr) != 1){
         perror("Adress not valid");
+        return 1;
     } 
 
     /*Listener setting*/
@@ -133,15 +160,17 @@ int main(int argc, char* argv[]){
     setsockopt(client, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes);
     if(bind(client, reinterpret_cast<sockaddr*>(&addr_listener), sizeof addr_listener) == -1){
         perror("Port in use");
+        close(client);
+        return 1;
     }
     listen(client, 64);
 
     /*Accpet loop*/
     while (true) {
         int client_num = accept(client, nullptr, nullptr);
-        if (client == -1) {
+        if (client_num == -1) {
             if (errno == EINTR) continue;
-            // log the error and keep accepting
+            Logger::log("error","Accpet error");
             continue;
         }
         Logger::log("info","New Client conected");
