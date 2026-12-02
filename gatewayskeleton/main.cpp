@@ -170,7 +170,7 @@ int main(int argc, char* argv[]){
         int client_num = accept(client, nullptr, nullptr);
         if (client_num == -1) {
             if (errno == EINTR) continue;
-            Logger::log("error","Accpet error");
+            Logger::log("error","Accept error");
             continue;
         }
         Logger::log("info","New Client conected");
