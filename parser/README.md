@@ -31,6 +31,8 @@ Test project /workspace/parser/project/build
     Start 5: parser_message
 5/5 Test #5: parser_message ...................   Passed    0.00 sec
 
+
 100% tests passed, 0 tests failed out of 5
 
 Total Test time (real) =   0.02 sec
+
