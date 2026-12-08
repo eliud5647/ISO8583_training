@@ -44,6 +44,7 @@ LISTEN    0      5      127.0.0.1:8583       0.0.0.0:*
 TIME-WAIT 0      0      127.0.0.1:42826      127.0.0.1:8583
 TIME-WAIT 0      0      127.0.0.1:8584       127.0.0.1:47968
 ```
+* **What this shows:** Both the gateway (`8584`) and the upstream simulator (`8583`) are up and listening normally. Because TCP `TIME-WAIT` appears on the side that initiates closing a connection, seeing `TIME-WAIT` on both the gateway's listening port (`8584 -> 47968`) and its ephemeral upstream port (`42826 -> 8583`) proves that **the gateway itself closed both connections** when its upstream timeout expired, ruling out a crash or premature disconnect from the client or server.
 
 ### 2. System Call Trace (`strace`)
 The gateway was executed under `strace` to inspect the exact bytes read from the client and sent to the upstream server:
@@ -68,9 +69,11 @@ gateway/build/gateway 127.0.0.1:8584 127.0.0.1:8583
 905 20:10:07.947267 close(7)  = 0
 905 20:10:07.954632 close(13) = 0
 ```
+* **What this shows:** The gateway correctly received a 2-byte length header `\0<` (`0x003C` = **60 bytes**) followed by the 60-byte payload from the client (`fd=7`). However, when forwarding to the upstream server (`fd=13`), it sent `\0>` (`0x003E` = **62 bytes**) as the length header while still only sending 60 bytes of payload. This caused the upstream server to block waiting for 2 additional bytes that never arrived, leading `poll()` on `fd=13` to time out after 30 seconds and close both sockets.
 
 ### 3. Debugger Inspection (`gdb`)
-The gateway was run in GDB with a breakpoint at `session.cpp:236` to inspect variables with `info locals`and trace how the upstream frame length was being constructed.
+The gateway was run in GDB with a breakpoint at `session.cpp:236` to inspect variables and trace how the upstream frame length was being constructed.
+* **What this shows:** Stepping into `prepare_upstream_frame` and inspecting the buffer sizes confirmed that `message.size()` (62 bytes, including the 2-byte header) was being passed as the frame length instead of `body.size()` (60 bytes, payload only).
 
 ---
 
