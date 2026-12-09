@@ -17,3 +17,11 @@ Start the existing classroom authorizer on the configured upstream address befor
 
 Submit the completed worksheet with the repository clone URL. Keep the implementation and runnable unit tests in your repository. Do not change the database schema for Day 3.
 # Gateway_Project
+To run the unit test on my code use this commands
+
+```sh
+cmake -S . -B build -DBUILD_TESTING=ON
+cmake --build build -j2
+ctest --test-dir build -V
+```
+
