@@ -39,3 +39,27 @@ Use `python3 tools/lab_peer.py client --help` to view its options. The peer supp
 The inherited `tests/test_gateway_integration.py` and `tests/public/test_persistence.py` are historical exercises from earlier gateway revisions, not the acceptance suite for this assignment. Their older assumptions may not match the current gateway or new permission rules. Use the CTest parser tests and your own integration evidence; the instructor evaluates the new policy with undisclosed tests.
 
 Do not submit build output or the lab database. Submit source and build configuration in your Git repository, and complete the worksheet with the requested answers, evidence and clone URL.
+
+## Cases run
+
+## Transaction Test Cases
+
+```bash
+# 1. Permitted transaction (MERCHANT0000001 - Refund 020020) -> Expected: DE39=00
+python3 tools/lab_peer.py client --mti 0200 --de3 200000 --merchant MERCHANT0000001 --stan 000101 --rrn 000000000101
+
+# 2. Rejected without permission (MERCHANT0000002 - Refund 020020) -> Expected: DE39=58
+python3 tools/lab_peer.py client --mti 0200 --de3 200000 --merchant MERCHANT0000002 --stan 000102 --rrn 000000000102
+
+# 3. Another permitted transaction type (MERCHANT0000004 - Pre-auth 010060) -> Expected: DE39=00
+python3 tools/lab_peer.py client --mti 0100 --de3 600000 --merchant MERCHANT0000004 --stan 000103 --rrn 000000000103
+
+# 4. Re-test after granting 020020 to MERCHANT0000002 in DB -> Expected: DE39=00
+python3 tools/lab_peer.py client --mti 0200 --de3 200000 --merchant MERCHANT0000002 --stan 000104 --rrn 000000000104
+
+# 5. Existing flows (Purchase, Network Management, Advice, Reversal) -> Expected: DE39=00
+python3 tools/lab_peer.py client --mti 0200 --de3 000000 --merchant MERCHANT0000003 --stan 000105 --rrn 000000000105
+python3 tools/lab_peer.py client --mti 0800 --stan 000106 --rrn 000000000106
+python3 tools/lab_peer.py client --mti 0220 --de3 000000 --merchant MERCHANT0000001 --stan 000107 --rrn 000000000107
+python3 tools/lab_peer.py client --mti 0420 --de3 000000 --merchant MERCHANT0000001 --stan 000108 --rrn 000000000108
+```

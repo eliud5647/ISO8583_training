@@ -1,5 +1,4 @@
 file(REMOVE_RECURSE
-  "CMakeFiles/test_parser.dir/link.d"
   "CMakeFiles/test_parser.dir/tests/test_parser.cpp.o"
   "CMakeFiles/test_parser.dir/tests/test_parser.cpp.o.d"
   "test_parser"
