@@ -1,0 +1,19 @@
+Start testing: Dec 10 11:14 CST
+----------------------------------------------------------
+1/1 Testing: parser_complete
+1/1 Test: parser_complete
+Command: "/home/eliud/iso8583_wk10/build/test_parser"
+Directory: /home/eliud/iso8583_wk10/build
+"parser_complete" start time: Dec 10 11:14 CST
+Output:
+----------------------------------------------------------
+PASS: 57 DEs independently, combined 57-DE message, malformed inputs; 7604 assertions
+<end of output>
+Test time =   0.02 sec
+----------------------------------------------------------
+Test Passed.
+"parser_complete" end time: Dec 10 11:14 CST
+"parser_complete" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 10 11:14 CST

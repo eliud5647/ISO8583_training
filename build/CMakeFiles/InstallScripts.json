@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/eliud/iso8583_wk10/build/cmake_install.cmake"
+	],
+	"Parallel" : false
+}
